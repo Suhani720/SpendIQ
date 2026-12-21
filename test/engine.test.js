@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {summarize,matchCards,segment} from '../engine.js';
+const transaction={category:'Groceries',cents:10000};
+const card={name:'Test',rates:{Groceries:0.05},base_rate:0.01,annual_fee_cents:100};
+test('totals are integer cents',()=>{const s=summarize([transaction,{category:'Dining',cents:5000}]);assert.equal(s.total,15000);assert.equal(s.average,7500);assert.equal(s.top[0][0],'Groceries')});
+test('six months annualized and fees deducted',()=>{const [result]=matchCards([transaction],[card],6);assert.equal(result.gross,1000);assert.equal(result.net,900);assert.equal(result.annualSpend,20000)});
+test('rank by net not gross',()=>{const expensive={...card,name:'Expensive',annual_fee_cents:1100};assert.equal(matchCards([transaction],[expensive,card])[0].name,'Test')});
+test('zero transactions and invalid observation period',()=>{assert.equal(summarize([]).average,0);assert.equal(segment([]),'Insufficient data');assert.throws(()=>matchCards([],[],0))});
+test('dominant category segment',()=>assert.equal(segment([transaction]),'Everyday essentials'));
+test('simulator compares net value and gross reward costs without mutating card',async()=>{
+ const {simulateProduct}=await import('../engine.js');
+ const products=[{...card,id:1},{id:2,name:'Flat',rates:{},base_rate:.02,annual_fee_cents:0}];
+ const result=simulateProduct([[transaction],[],[transaction]],products,1,'Groceries',.08,0);
+ assert.equal(result.customers,2);
+ assert.equal(result.baseline.gross,2000);
+ assert.equal(result.scenario.gross,3200);
+ assert.equal(result.improved,2);
+ assert.equal(result.scenario.topMatches,2);
+ assert.equal(products[0].rates.Groceries,.05);
+ assert.throws(()=>simulateProduct([[transaction]],products,1,'Groceries',.5,0));
+});
