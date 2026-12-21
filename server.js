@@ -67,4 +67,11 @@ export function createApp(db=openDatabase()){
  });
 }
 function monthly(ts){return ['07','08','09','10','11','12'].map(m=>({month:'2026-'+m,cents:ts.filter(t=>t.date.slice(5,7)===m).reduce((s,t)=>s+t.cents,0)}));}
-if(process.argv[1]===fileURLToPath(import.meta.url)){const port=Number(process.env.PORT||3000);createApp().listen(port,'127.0.0.1',()=>console.log('SpendIQ is running at http://localhost:'+port));}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT || 3000);
+  const host = process.env.RENDER ? '0.0.0.0' : '127.0.0.1';
+
+  createApp().listen(port, host, () => {
+    console.log(`SpendIQ is running on port ${port}`);
+  });
+}
